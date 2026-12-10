@@ -1,0 +1,12 @@
+# Copy to .dev.vars for local development. In production set these as
+# Worker secrets, e.g. `wrangler secret put AI_API_KEY`.
+# Everything here is optional: without it, AI picks offers only its mood buttons.
+
+# Option A: any OpenAI-compatible service (OpenAI, OpenRouter, Groq, Ollama, LM Studio, …)
+# AI_BASE_URL=https://api.openai.com/v1
+# AI_MODEL=<a model name that service offers>
+# AI_API_KEY=<your key; leave unset for a local server>
+
+# Option B: Claude
+# ANTHROPIC_API_KEY=<your key>
+# AI_MODEL=claude-opus-5-5
