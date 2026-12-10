@@ -2,7 +2,7 @@
 
 Live radio and TV on a globe. Turn it, stop anywhere, and you are listening to what is on air there.
 
-**Try it: [babwave.babwave.workers.dev](https://babwave.babwave.workers.dev)**
+**Try it: [globe.babwave.workers.dev](https://globe.babwave.workers.dev)**
 
 ![Babwave: a globe covered in lights, each one a live radio station](docs/screenshot.png)
 
