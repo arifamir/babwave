@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "babwave",
+  "compatibility_date": "2025-09-02",
+  "compatibility_flags": ["nodejs_compat"],
+  "main": "@tanstack/react-start/server-entry",
+
+  // Logs and request traces in the Cloudflare dashboard.
+  "observability": { "enabled": true },
+
+  // Per-visitor request limits for the API routes (see src/server/guard.ts).
+  // `period` can only be 10 or 60 seconds. Each namespace_id must be unique
+  // within your Cloudflare account; change them if they clash with another Worker.
+  "ratelimits": [
+    // Starting a relayed stream: playing an http:// station, or recording.
+    { "name": "STREAM_LIMITER", "namespace_id": "4101", "simple": { "limit": 40, "period": 60 } },
+    // Adding a playlist by link.
+    { "name": "PLAYLIST_LIMITER", "namespace_id": "4102", "simple": { "limit": 6, "period": 60 } },
+    // AI picks, per visitor.
+    { "name": "AI_LIMITER", "namespace_id": "4103", "simple": { "limit": 8, "period": 60 } },
+    // AI picks, everyone together: a ceiling on what the AI provider can cost per minute.
+    { "name": "AI_GLOBAL_LIMITER", "namespace_id": "4104", "simple": { "limit": 120, "period": 60 } }
+  ]
+}
