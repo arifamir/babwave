@@ -110,7 +110,9 @@ function Home() {
   const tvCountries = useMemo(() => groupByCountry(channels, centroids, lang), [channels, centroids, lang])
   const radioCountries = useMemo(() => groupByCountry(stations, centroids, lang), [stations, centroids, lang])
   const countries = mode === 'tv' ? tvCountries : radioCountries
-  const rainTiles = useRainTiles(rain).data ?? null
+  // A switched-off query still returns its cached answer, so gate it here.
+  const rainQuery = useRainTiles(rain)
+  const rainTiles = rain ? (rainQuery.data ?? null) : null
 
   const points = useMemo<GlobePoint[]>(
     () =>
