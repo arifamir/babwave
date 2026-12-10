@@ -2,6 +2,8 @@
 
 Live radio and TV on a globe. Turn it, stop anywhere, and you are listening to what is on air there.
 
+**Try it: [babwave.babwave.workers.dev](https://babwave.babwave.workers.dev)**
+
 ![Babwave: a globe covered in lights, each one a live radio station](docs/screenshot.png)
 
 ![Spinning the globe to tune in, then searching for a station](docs/demo.gif)
@@ -89,7 +91,7 @@ Four routes, all under `/api`. Errors share one shape: `{ "error": "<code>", "me
 How they are protected (`src/server/guard.ts`, `src/server/net.ts`):
 
 - **Own pages only.** Requests a browser makes on behalf of another website are refused, so other sites cannot embed the relay or spend your AI budget.
-- **Rate limits** use Cloudflare's rate-limiting bindings, declared in `wrangler.jsonc`; adjust the numbers there. Off Cloudflare an in-memory counter applies the same limits per server process.
+- **Rate limits** use Cloudflare's rate-limiting bindings, declared in `wrangler.jsonc`; adjust the numbers there. Cloudflare counts loosely across its network, so treat them as approximate: a burst can get somewhat more than the limit through before it is cut off. Off Cloudflare an in-memory counter applies the same limits per server process.
 - **Public addresses only.** The relay and playlist fetcher refuse private, loopback and link-local addresses, credentials in URLs and non-http schemes, and re-check every redirect.
 - **Bounded work.** Upstreams get 10 seconds to start answering; playlists 20 seconds and 5 MB in total; AI requests 2 KB and a 30-second timeout.
 - **Narrow output.** The relay only passes audio content types; the playlist route refuses media files.
