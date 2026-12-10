@@ -15,23 +15,48 @@ export interface PickPlan {
   countries: string[]
   /** Extra words to look for in station names. */
   keywords: string[]
+  /** Broadcast languages to restrict to, as the catalogue names them; empty means any. */
+  languages?: string[]
 }
 
-export const PRESETS: PickPlan[] = [
-  { title: 'Focus', tags: ['ambient', 'lofi', 'lo-fi', 'chillout', 'instrumental', 'study'], countries: [], keywords: [] },
-  { title: 'Unwind', tags: ['chillout', 'lounge', 'smooth jazz', 'easy listening', 'downtempo'], countries: [], keywords: [] },
-  { title: 'Jazz', tags: ['jazz', 'smooth jazz', 'bebop', 'swing'], countries: [], keywords: [] },
-  { title: 'Classical', tags: ['classical', 'opera', 'baroque', 'symphony'], countries: [], keywords: [] },
-  { title: 'Workout', tags: ['dance', 'edm', 'house', 'techno', 'electronic', 'trance'], countries: [], keywords: [] },
-  { title: 'Throwback', tags: ['80s', '90s', 'oldies', '70s', 'classic hits'], countries: [], keywords: [] },
-  { title: 'Rock', tags: ['rock', 'classic rock', 'alternative', 'indie', 'metal'], countries: [], keywords: [] },
-  { title: 'Hip-hop', tags: ['hip hop', 'hip-hop', 'rap', 'rnb', 'r&b'], countries: [], keywords: [] },
-  { title: 'News & talk', tags: ['news', 'talk', 'information', 'public radio'], countries: [], keywords: [] },
-  { title: 'World', tags: ['world music', 'folk', 'traditional', 'reggae', 'latin', 'afrobeat'], countries: [], keywords: [] },
+const plan = (title: string, tags: string[]): PickPlan => ({ title, tags, countries: [], keywords: [] })
+
+/** What you are doing. */
+export const MOODS: PickPlan[] = [
+  plan('Focus', ['ambient', 'lofi', 'lo-fi', 'chillout', 'instrumental', 'study']),
+  plan('Unwind', ['chillout', 'lounge', 'smooth jazz', 'easy listening', 'downtempo']),
+  plan('Workout', ['workout', 'fitness', 'dance', 'edm', 'house', 'techno', 'trance']),
+  plan('Sleep', ['sleep', 'meditation', 'relaxation', 'relax', 'new age', 'nature', 'ambient']),
+  plan('Party', ['party', 'club', 'disco', 'dance', 'top 40']),
+  plan('Romantic', ['love songs', 'romantic', 'love', 'ballads', 'slow']),
+  plan('Road trip', ['classic rock', 'driving', 'americana', '80s', 'rock']),
+]
+
+/** What it sounds like. */
+export const GENRES: PickPlan[] = [
+  plan('Pop', ['pop', 'top 40', 'hits', 'charts', 'adult contemporary']),
+  plan('Rock', ['rock', 'classic rock', 'alternative', 'indie', 'hard rock']),
+  plan('Jazz', ['jazz', 'smooth jazz', 'bebop', 'swing']),
+  plan('Classical', ['classical', 'opera', 'baroque', 'symphony']),
+  plan('Hip-hop', ['hip hop', 'hip-hop', 'hiphop', 'rap', 'rnb', 'r&b']),
+  plan('Electronic', ['electronic', 'edm', 'house', 'techno', 'trance', 'drum and bass']),
+  plan('Throwback', ['80s', '90s', 'oldies', '70s', '60s', 'classic hits']),
+  plan('Country', ['country', 'country music', 'bluegrass', 'americana']),
+  plan('Metal', ['metal', 'heavy metal', 'hard rock', 'death metal', 'metalcore']),
+  plan('Reggae', ['reggae', 'dancehall', 'ska', 'dub', 'roots']),
+  plan('Latin', ['latin', 'latino', 'salsa', 'reggaeton', 'bachata', 'cumbia', 'merengue']),
+  plan('Blues', ['blues', 'rhythm and blues', 'blues rock']),
+  plan('Soul & funk', ['soul', 'funk', 'motown', 'disco', 'rnb']),
+  plan('K-pop', ['k-pop', 'kpop', 'korean', 'j-pop', 'jpop']),
+  plan('Bollywood', ['bollywood', 'hindi', 'hindi songs', 'desi', 'filmi', 'indian']),
+  plan('World', ['world music', 'world', 'folk', 'traditional', 'afrobeat', 'celtic']),
+  plan('Gospel', ['gospel', 'christian', 'worship', 'religious']),
+  plan('News & talk', ['news', 'talk', 'news talk', 'information', 'public radio']),
 ]
 
 /** Catalogue items that fit a plan, best matches first, then most popular. */
 export function applyPlan(items: MediaItem[], plan: PickPlan, limit = 200): MediaItem[] {
+  const languages = plan.languages ?? []
   const tags = plan.tags.map((tag) => tag.toLowerCase().trim()).filter(Boolean)
   const keywords = plan.keywords.map((word) => word.toLowerCase().trim()).filter(Boolean)
   const countries = new Set(plan.countries.map((cc) => cc.toUpperCase()))
@@ -40,13 +65,14 @@ export function applyPlan(items: MediaItem[], plan: PickPlan, limit = 200): Medi
   const scored: { item: MediaItem; score: number; rank: number }[] = []
   items.forEach((item, rank) => {
     if (countries.size && !countries.has(item.cc)) return
+    if (languages.length && !languages.some((name) => item.langs?.includes(name))) return
     let score = 0
     for (const tag of tags) {
       if (item.tags.includes(tag)) score += 3
       else if (item.hay.includes(tag)) score += 1
     }
     for (const word of keywords) if (item.hay.includes(word)) score += 2
-    // A plan that only names countries means "anything from there".
+    // A plan that only names countries or languages means "anything from there".
     if (score > 0 || !anyText) scored.push({ item, score, rank })
   })
   // `rank` is the catalogue order, which is popularity.

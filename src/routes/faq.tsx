@@ -37,7 +37,7 @@ const QUESTIONS: { q: string; a: string }[] = [
   },
   {
     q: 'What are AI picks?',
-    a: 'You describe what you feel like and get a list of stations to match. The mood buttons work everywhere. The free-text box needs whoever runs this copy of Babwave to have connected an AI service.',
+    a: 'You describe what you feel like and get a list of stations to match. The language, mood and genre buttons work everywhere; pick a language first to narrow the others. Only stations that state their language are included when you do. The free-text box needs whoever runs this copy of Babwave to have connected an AI service.',
   },
   {
     q: 'Can I add my own stations?',

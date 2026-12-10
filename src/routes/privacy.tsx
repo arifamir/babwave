@@ -34,7 +34,7 @@ function Privacy() {
       <ul>
         <li><strong>Some audio.</strong> Stations that only offer an <code>http://</code> stream, and any station while you record it, are relayed through this site’s server, because browsers require it. The relay passes the audio along and keeps nothing.</li>
         <li><strong>Playlist links.</strong> If you add a playlist by link, the server fetches that link for you and returns its contents.</li>
-        <li><strong>AI picks.</strong> If this copy of Babwave has an AI service connected, the sentence you type into AI picks is sent to that service to be turned into a search. Nothing else about you is included. The mood buttons send nothing.</li>
+        <li><strong>AI picks.</strong> If this copy of Babwave has an AI service connected, the sentence you type into AI picks is sent to that service to be turned into a search. Nothing else about you is included. The language, mood and genre buttons send nothing.</li>
       </ul>
       <p>
         Like any web server, the one hosting this site may keep short-lived technical logs

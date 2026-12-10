@@ -70,6 +70,45 @@ function hasCoordinates(s) {
   return !(lat === 0 && lng === 0)
 }
 
+// Stations type their language freely ("Español Mexico", "pt-br", "Deutsch");
+// fold the common spellings into one English name each.
+const LANGUAGE_RULES = [
+  [/^(american |british )?english|^en(-|$)/, 'english'],
+  [/^(espa|espanish|castellano|spanish)/, 'spanish'],
+  [/^(portugu|brazilian portuguese|pt(-|$))/, 'portuguese'],
+  [/^(deutsch|german|swiss german)/, 'german'],
+  [/^(fran[cç]|french)/, 'french'],
+  [/^ital/, 'italian'],
+  [/русск|^russian/, 'russian'],
+  [/^rom[aâă]n/, 'romanian'],
+  [/^(nederlands|flemish|dutch)/, 'dutch'],
+  [/^(mandarin|cantonese|chinese)|中文/, 'chinese'],
+  [/^(polski|polish)/, 'polish'],
+  [/^(farsi|persian)/, 'persian'],
+  [/^(filipino|tagalog)/, 'tagalog'],
+  [/^(bahasa indonesia|indonesian)/, 'indonesian'],
+  [/^(bahasa melayu|malay$)/, 'malay'],
+  [/greek/, 'greek'],
+  [/^norwegian/, 'norwegian'],
+  [/^(panjabi|punjabi)/, 'punjabi'],
+  [/^sloven/, 'slovenian'],
+  [/^(türk|turkish)/, 'turkish'],
+  [/^(arabic|عرب)/, 'arabic'],
+  [/^(hindi|हिन्दी)/, 'hindi'],
+]
+
+/** "English, Español Mexico" -> "english,spanish": at most three, de-duplicated. */
+function languagesOf(raw) {
+  const seen = new Set()
+  for (const part of (raw ?? '').toLowerCase().split(/[,;/]/)) {
+    const name = part.trim()
+    if (!name || name.length > 28) continue
+    seen.add(LANGUAGE_RULES.find(([pattern]) => pattern.test(name))?.[1] ?? name)
+    if (seen.size === 3) break
+  }
+  return [...seen].join(',')
+}
+
 const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)]
 
 /**
@@ -344,6 +383,7 @@ async function buildRadio() {
       Number(s.bitrate) || 0,
       s.hls ? 1 : 0,
       approx,
+      languagesOf(s.language),
     ])
   }
 

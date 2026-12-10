@@ -41,7 +41,7 @@ export function flagOf(cc: string): string {
 }
 
 function stationToItem(row: StationRow): MediaItem {
-  const [id, name, url, cc, state, tagList, icon, lat, lng, codec, bitrate, hls, approx] = row
+  const [id, name, url, cc, state, tagList, icon, lat, lng, codec, bitrate, hls, approx, langs] = row
   const country = countryName(cc)
   const place = state ? `${state}, ${country}` : country
   const detail = [codec, bitrate ? `${bitrate}k` : ''].filter(Boolean).join(' · ')
@@ -53,6 +53,7 @@ function stationToItem(row: StationRow): MediaItem {
     region: state || undefined,
     cc,
     tags: tagList ? tagList.split(',').filter(Boolean) : [],
+    langs: langs ? langs.split(',') : undefined,
     urls: [url],
     lat,
     lng,

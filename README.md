@@ -45,7 +45,7 @@ All optional. For local development copy `.dev.vars.example` to `.dev.vars`; in 
 | `VITE_REPO_URL` | Build-time. Shown on the About and Contact pages as the place to report problems. |
 | `VITE_CONTACT_EMAIL` | Build-time. Shown on the Contact page. |
 
-Without an AI provider, AI picks still offers its mood buttons, which need no service.
+Without an AI provider, AI picks still offers its language, mood and genre buttons, which need no service. The language buttons only cover stations that declare a language in Radio Browser (about three in four).
 
 ## How it is put together
 

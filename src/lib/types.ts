@@ -12,6 +12,8 @@ export interface MediaItem {
   /** ISO 3166-1 alpha-2 country code, upper case. */
   cc: string
   tags: string[]
+  /** Broadcast languages as the station declares them, e.g. ["french"]. */
+  langs?: string[]
   /** Stream URLs in order of preference; later ones are fallbacks. */
   urls: string[]
   lat: number
@@ -47,6 +49,8 @@ export type StationRow = [
   hls: 0 | 1,
   /** 1 when the directory had no coordinates and the position was inferred. */
   approx: 0 | 1,
+  /** Broadcast languages in English, lower case, comma-separated; often empty. */
+  langs?: string,
 ]
 
 /** One row of /data/tv.json. */
