@@ -8,7 +8,9 @@ import {
   useState,
 } from 'react'
 import type Hls from 'hls.js'
-import { X } from 'lucide-react'
+import { Maximize, Minimize, X } from 'lucide-react'
+import { CastButton } from '#/components/CastButton'
+import { castItem, stopCasting, useCasting } from './cast'
 import { markAlarmFired, readAlarms } from './stores'
 import { placeOf } from './catalog'
 import { useI18n } from './i18n'
@@ -37,12 +39,20 @@ interface PlayerApi {
   sleepAt: number | null
   /** Stops playback after this many minutes; null cancels the timer. */
   setSleepMinutes: (minutes: number | null) => void
+  /** Opens Safari's AirPlay picker; null where AirPlay has no device to offer. */
+  airplay: (() => void) | null
 }
 
 const PlayerContext = createContext<PlayerApi | null>(null)
 
 const VOLUME_KEY = 'babwave:volume'
 const CONNECT_TIMEOUT_MS = 15_000
+
+// Safari-only parts of the media element: AirPlay and iPhone full screen.
+interface WebKitVideo extends HTMLVideoElement {
+  webkitShowPlaybackTargetPicker?: () => void
+  webkitEnterFullscreen?: () => void
+}
 
 const isHlsUrl = (url: string) => /\.m3u8(\?|$)/i.test(url)
 
@@ -54,7 +64,8 @@ function playableUrl(url: string): string {
 
 export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const { t, lang } = useI18n()
-  const mediaRef = useRef<HTMLVideoElement>(null)
+  const mediaRef = useRef<WebKitVideo>(null)
+  const screenRef = useRef<HTMLDivElement>(null)
   const hlsRef = useRef<Hls | null>(null)
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   // Every start() gets a token; callbacks from a superseded attempt are ignored.
@@ -159,9 +170,17 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
     setStatus((current) => (current === 'idle' ? current : 'paused'))
   }, [release])
 
+  const casting = useCasting()
+  const castingRef = useRef(casting)
+  castingRef.current = casting
+
   const toggle = useCallback(() => {
     if (!item) return
-    if (status === 'playing' || status === 'loading') {
+    if (castingRef.current) {
+      // Pressing play while casting brings the sound back to this device.
+      stopCasting()
+      void start(item, 0)
+    } else if (status === 'playing' || status === 'loading') {
       pause()
     } else {
       // These are live streams: resuming means reconnecting, not unpausing.
@@ -224,6 +243,56 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => release, [release])
 
+  // While casting, a newly chosen station plays on the TV, not here.
+  useEffect(() => {
+    if (!item || !castingRef.current) return
+    castItem(item)
+      .then(pause)
+      .catch(() => {})
+  }, [item, pause])
+
+  const [airplayReady, setAirplayReady] = useState(false)
+  useEffect(() => {
+    const el = mediaRef.current
+    if (!el || typeof el.webkitShowPlaybackTargetPicker !== 'function') return
+    const sync = (event: Event) =>
+      setAirplayReady((event as Event & { availability?: string }).availability === 'available')
+    el.addEventListener('webkitplaybacktargetavailabilitychanged', sync)
+    return () => el.removeEventListener('webkitplaybacktargetavailabilitychanged', sync)
+  }, [])
+  const airplay = useMemo(
+    () => (airplayReady ? () => mediaRef.current?.webkitShowPlaybackTargetPicker?.() : null),
+    [airplayReady],
+  )
+
+  const [fullscreen, setFullscreen] = useState(false)
+  useEffect(() => {
+    const sync = () => setFullscreen(document.fullscreenElement === screenRef.current)
+    document.addEventListener('fullscreenchange', sync)
+    return () => document.removeEventListener('fullscreenchange', sync)
+  }, [])
+
+  const toggleFullscreen = useCallback(() => {
+    const frame = screenRef.current
+    const video = mediaRef.current
+    if (!frame || !video) return
+    if (document.fullscreenElement) return void document.exitFullscreen()
+    if (typeof frame.requestFullscreen !== 'function') {
+      // iPhone Safari can only make the video itself full screen.
+      return video.webkitEnterFullscreen?.()
+    }
+    frame
+      .requestFullscreen()
+      .then(() => {
+        // Phones turn to landscape where the browser allows it.
+        const orientation = window.screen.orientation as ScreenOrientation & {
+          lock?: (orientation: string) => Promise<void>
+        }
+        return orientation.lock?.('landscape')
+      })
+      .catch(() => {})
+  }, [])
+
   // Radio alarms: ring once a day at the set time, while this tab is open.
   useEffect(() => {
     const check = () => {
@@ -267,32 +336,52 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       toggleLock,
       sleepAt: sleep?.at ?? null,
       setSleepMinutes,
+      airplay,
     }),
-    [item, status, volume, play, toggle, next, nextItem, previous, pause, stop, setVolume, locked, toggleLock, sleep, setSleepMinutes],
+    [item, status, volume, play, toggle, next, nextItem, previous, pause, stop, setVolume, locked, toggleLock, sleep, setSleepMinutes, airplay],
   )
 
   const isTv = item?.kind === 'tv'
+
+  // The screen disappears when TV stops, so full screen must end with it.
+  useEffect(() => {
+    if (!isTv && document.fullscreenElement) void document.exitFullscreen()
+  }, [isTv])
 
   return (
     <PlayerContext.Provider value={api}>
       {children}
       {/* One media element plays everything; it is only visible for TV. */}
-      <div className={isTv ? 'tv-screen' : 'sr-only'} aria-hidden={!isTv}>
+      <div ref={screenRef} className={isTv ? 'tv-screen' : 'sr-only'} aria-hidden={!isTv}>
         {isTv && (
-          <div className="flex items-center gap-3 px-3 py-2">
+          <div className="tv-bar flex items-center gap-1 px-3 py-2">
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold">{item.name}</p>
               <p className="readout truncate">{placeOf(item, lang)}</p>
             </div>
+            <CastButton item={item} pause={pause} airplay={airplay} />
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={toggleFullscreen}
+              aria-label={fullscreen ? t('Exit full screen') : t('Full screen')}
+              title={fullscreen ? t('Exit full screen') : t('Full screen')}
+            >
+              {fullscreen ? <Minimize className="size-4" /> : <Maximize className="size-4" />}
+            </button>
             <button type="button" className="icon-btn" onClick={stop} aria-label={t('Close TV')}>
               <X className="size-4" />
             </button>
           </div>
         )}
-        <div className={isTv ? 'relative aspect-video bg-black' : undefined}>
+        <div
+          className={isTv ? 'tv-stage relative aspect-video bg-black' : undefined}
+          onDoubleClick={isTv ? toggleFullscreen : undefined}
+        >
           <video
             ref={mediaRef}
             playsInline
+            x-webkit-airplay="allow"
             className={isTv ? 'size-full' : undefined}
             onPlaying={() => {
               clearTimeout(timerRef.current)
@@ -307,8 +396,10 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
             <p className="readout absolute inset-0 grid place-items-center px-6 text-center">
               {status === 'error'
                 ? t('This channel is not answering. Try another one.')
-                : status === 'paused'
-                  ? t('Paused')
+                : casting
+                  ? t('Playing on your TV')
+                  : status === 'paused'
+                    ? t('Paused')
                   : t('Tuning in…')}
             </p>
           )}

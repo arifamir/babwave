@@ -167,6 +167,8 @@ const dictionary: Record<string, string> = {
   "This station cannot be recorded right now.": "Esta estação não pode ser gravada neste momento.",
   "Too many requests. Wait a minute and try again.": "Demasiados pedidos. Aguarde um minuto e tente de novo.",
   "That playlist is too large.": "Essa playlist é demasiado grande.",
+  "Full screen": "Ecrã inteiro",
+  "Exit full screen": "Sair do ecrã inteiro",
 }
 
 export default dictionary

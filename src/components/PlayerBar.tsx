@@ -38,6 +38,7 @@ import { usePlayer } from '#/lib/player'
 import { canRecord, useRecorder } from '#/lib/recorder'
 import type { MediaItem } from '#/lib/types'
 import { cn } from '#/lib/utils'
+import { CastButton } from './CastButton'
 import { LevelBars, MediaIcon } from './MediaRow'
 import { TimersPopover } from './TimersPopover'
 
@@ -165,7 +166,9 @@ export function PlayerBar({ onPostcard, onHide }: PlayerBarProps) {
     if (casting) return stopCasting()
     castItem(item)
       .then(() => player.pause())
-      .catch(() => setFlash(t('Could not connect to a Cast device')))
+      .catch((error: unknown) => {
+        if (error !== 'cancel') setFlash(t('Could not connect to a Cast device'))
+      })
   }
 
   const copyLink = () => {
@@ -252,6 +255,17 @@ export function PlayerBar({ onPostcard, onHide }: PlayerBarProps) {
 
         <TimersPopover now={now} />
 
+        {/* TV carries its own Cast button on the screen; phones use the menu. */}
+        {item.kind === 'radio' && (
+          <CastButton
+            item={item}
+            pause={player.pause}
+            airplay={player.airplay}
+            className="hidden sm:inline-grid"
+            onError={setFlash}
+          />
+        )}
+
         <button
           type="button"
           className={cn('icon-btn', saved && 'text-(--tuner)')}
@@ -274,8 +288,8 @@ export function PlayerBar({ onPostcard, onHide }: PlayerBarProps) {
                 <ImageIcon className="size-4" /> {t('Make a postcard')}
               </DropdownMenuItem>
             )}
-            {castSupported() && (
-              <DropdownMenuItem onSelect={cast}>
+            {castSupported() && item.kind === 'radio' && (
+              <DropdownMenuItem onSelect={cast} className="sm:hidden">
                 <Cast className="size-4" /> {casting ? t('Stop casting') : t('Play on a TV or speaker')}
               </DropdownMenuItem>
             )}

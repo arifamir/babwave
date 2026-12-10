@@ -98,6 +98,7 @@ export async function castItem(item: MediaItem): Promise<void> {
   const metadata = new media.GenericMediaMetadata()
   metadata.title = item.name
   metadata.subtitle = item.place
+  if (item.icon?.startsWith('https://')) metadata.images = [{ url: item.icon }]
   info.metadata = metadata
   await session.loadMedia(new media.LoadRequest(info))
   setCasting(true)

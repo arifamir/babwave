@@ -27,7 +27,7 @@ pnpm deploy     # build and deploy to Cloudflare Workers (needs `wrangler login`
 - **Spin to tune.** Stop the globe and the station inside the centre ring starts playing, with its place and current weather shown underneath. The lock holds a station while you keep exploring.
 - **Browse.** Explore (what is under the ring, popular, by country, the full list), Library (saved, your own stations, M3U playlists, collections shared with you) and AI picks.
 - **TV mode.** Pick a country, then a channel.
-- **Player.** Record a station to a file, sleep timer, radio alarm, postcard image, Cast to a TV or speaker, hide a broken station.
+- **Player.** Record a station to a file, sleep timer, radio alarm, postcard image, full-screen TV, Cast or AirPlay to a TV or speaker, hide a broken station.
 - **Views.** Rain radar layer, ambient mode (the globe drifts with the controls hidden), car mode (very large controls).
 - **Sharing.** Copy a link to your saved list; whoever opens it sees the same stations.
 - **Languages.** English, Spanish, French, German, Portuguese.
@@ -109,7 +109,7 @@ Pages are served with `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`
 - **Recording** copies a broadcast. Check that offering it is acceptable where you operate.
 - **Privacy and Terms pages** are a plain-language starting point, not legal advice. Review them for your deployment.
 - **Translations** were written without review by native speakers.
-- **Cast** uses Google's default receiver and has not been tested against a physical device.
+- **Cast** uses Google's default receiver (Chromium browsers) and AirPlay in Safari; neither has been tested against a physical device.
 
 ## Licence
 
