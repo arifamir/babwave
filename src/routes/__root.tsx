@@ -16,8 +16,8 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   headers: () => ({
     'X-Content-Type-Options': 'nosniff',
     'Referrer-Policy': 'strict-origin-when-cross-origin',
-    // Babwave is not meant to be framed by other sites.
-    'X-Frame-Options': 'DENY',
+    // Babwave is not meant to be framed by other sites; /embed overrides this.
+    'Content-Security-Policy': "frame-ancestors 'none'",
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
     'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
   }),
@@ -26,6 +26,9 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
       { name: 'theme-color', content: '#06080d' },
+      { name: 'mobile-web-app-capable', content: 'yes' },
+      { name: 'apple-mobile-web-app-title', content: 'Babwave' },
+      { name: 'apple-mobile-web-app-status-bar-style', content: 'black-translucent' },
       { title: 'Babwave — live radio and TV on a globe' },
       {
         name: 'description',
@@ -33,6 +36,9 @@ export const Route = createRootRouteWithContext<RouterContext>()({
       },
     ],
     links: [
+      { rel: 'manifest', href: '/manifest.webmanifest' },
+      { rel: 'icon', href: '/icon.svg', type: 'image/svg+xml' },
+      { rel: 'apple-touch-icon', href: '/icons/apple-touch-icon.png' },
       { rel: 'preconnect', href: 'https://fonts.googleapis.com' },
       { rel: 'preconnect', href: 'https://fonts.gstatic.com', crossOrigin: 'anonymous' },
       { rel: 'stylesheet', href: FONTS },
