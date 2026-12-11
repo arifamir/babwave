@@ -10,6 +10,9 @@ export const PlanSchema = z.object({
     .array(z.string())
     .describe('ISO 3166-1 alpha-2 codes, only when the request names or implies places'),
   keywords: z.array(z.string()).describe('Words likely to appear in matching station names'),
+  languages: z
+    .array(z.string())
+    .describe('Lower-case English names of broadcast languages, only when the request asks for a language'),
 })
 
 export type Plan = z.infer<typeof PlanSchema>
@@ -23,7 +26,8 @@ How the directory works:
 
 Guidance:
 - Translate moods and activities into the genres that suit them.
-- Only list countries when the request names a place, a people or a language. A language implies the countries where it is mainly spoken.
+- Only list countries when the request names a place or a people.
+- When the request asks for a language ("French jazz", "news in Hindi"), put its English name in languages (french, hindi, arabic, spanish...) and leave countries empty, because a language is spoken in many countries. Otherwise leave languages empty.
 - Use keywords for specific names (an artist, a network, a city) that would appear in a station's name.
 - If the request is not about finding something to listen to or watch, return empty lists and a title saying so.`
 

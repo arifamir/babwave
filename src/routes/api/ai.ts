@@ -87,6 +87,7 @@ export const Route = createFileRoute('/api/ai')({
             tags: plan.tags.slice(0, 8).map((tag) => tag.slice(0, 40)),
             countries: plan.countries.filter((cc) => /^[A-Za-z]{2}$/.test(cc)).slice(0, 20),
             keywords: plan.keywords.slice(0, 8).map((word) => word.slice(0, 40)),
+            languages: (plan.languages ?? []).slice(0, 3).map((name) => name.toLowerCase().slice(0, 28)),
           }
           if (cache.size >= CACHE_SIZE) cache.delete(cache.keys().next().value as string)
           cache.set(cacheKey, clean)

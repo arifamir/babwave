@@ -3,7 +3,12 @@
   "name": "globe",
   "compatibility_date": "2025-09-02",
   "compatibility_flags": ["nodejs_compat"],
-  "main": "@tanstack/react-start/server-entry",
+  "main": "src/server.ts",
+  // "Listening now": one small in-memory counter shared by all visitors.
+  "durable_objects": {
+    "bindings": [{ "name": "LISTENERS", "class_name": "Listeners" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Listeners"] }],
 
   // Logs and request traces in the Cloudflare dashboard.
   "observability": { "enabled": true },

@@ -11,11 +11,12 @@ import type { Plan } from './plan'
  */
 
 const JSON_SHAPE = `Answer with one JSON object and nothing else, in this shape:
-{"title": string, "tags": string[], "countries": string[], "keywords": string[]}
+{"title": string, "tags": string[], "countries": string[], "keywords": string[], "languages": string[]}
 - title: a short heading for the results, in the language of the request
 - tags: lower-case English genre or mood tags, most relevant first, at most 8
 - countries: ISO 3166-1 alpha-2 codes, only when the request names or implies places
-- keywords: words likely to appear in matching station names`
+- keywords: words likely to appear in matching station names
+- languages: lower-case English names of broadcast languages, only when the request asks for a language`
 
 /** Some models wrap their JSON in prose or a code fence; take the object out. */
 function extractJson(text: string): unknown {
@@ -59,6 +60,10 @@ export async function planWithOpenAiCompatible(
   if (!res.ok) throw new Error(`AI provider responded ${res.status}: ${(await res.text()).slice(0, 300)}`)
 
   const data = (await res.json()) as { choices?: { message?: { content?: string } }[] }
-  const parsed = PlanSchema.safeParse(extractJson(data.choices?.[0]?.message?.content ?? ''))
+  const parsed = PlanSchema.safeParse({
+    // Smaller models often leave out the newest field.
+    languages: [],
+    ...(extractJson(data.choices?.[0]?.message?.content ?? '') as object | null),
+  })
   return parsed.success ? parsed.data : null
 }
