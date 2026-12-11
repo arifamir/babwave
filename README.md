@@ -29,7 +29,11 @@ pnpm deploy     # build and deploy to Cloudflare Workers (needs `wrangler login`
 - **TV mode.** Pick a country, then a channel.
 - **Player.** Record a station to a file, sleep timer, radio alarm, postcard image, full-screen TV, Cast or AirPlay to a TV or speaker, hide a broken station.
 - **Views.** Rain radar layer, ambient mode (the globe drifts with the controls hidden), car mode (very large controls).
-- **Sharing.** Copy a link to your saved list; whoever opens it sees the same stations.
+- **The living globe.** The night side is shaded in real time, the player shows the local time at the station and, where the station announces it, the song that is playing. Stations other visitors are on right now pulse.
+- **Things to try.** Sunrise radio (a station where the sun is coming up), Radio journey (fly between two countries, hearing a station from each on the way), Guess where (find a mystery station on the globe, scored by distance).
+- **Coming back.** Station of the day, listening history, a passport of the countries you have heard, "more like this".
+- **Sharing.** Copy a link to your saved list; whoever opens it sees the same stations. Any directory station can be embedded on another site with an `<iframe>` (player menu, "Copy embed code").
+- **App-like.** Installable to a home screen, lock-screen and headphone controls, keyboard shortcuts (Space, ←/→, `/`, M, L, S, F).
 - **Languages.** English, Spanish, French, German, Portuguese.
 
 No accounts and no database: everything a visitor saves stays in their browser.
@@ -86,6 +90,9 @@ Four routes, all under `/api`. Errors share one shape: `{ "error": "<code>", "me
 | `GET /api/stream?url=` | Relays an audio stream (for `http://` stations and for recording). | 40 starts a minute; one connection lasts at most 6 hours. |
 | `GET /api/playlist?url=` | Fetches an M3U playlist by link, up to 5 MB. | 6 a minute. |
 | `POST /api/ai` | Turns a sentence into a search plan. Body: `{ "query": "…", "kind": "radio" \| "tv" }`. | 8 a minute, and 120 a minute across everyone. |
+| `GET /api/nowplaying?url=` | The song title a radio stream announces, or `null`. Reads up to the stream's first metadata block and hangs up. | Shares the stream limit; 8-second cap. |
+| `GET /api/station?id=` | One station from Radio Browser by id, for the embeddable player. | Shares the stream limit; cached for an hour. |
+| `POST /api/listening` | A tab checks in with what it is playing and gets back how many other people are on which stations. | Shares the stream limit. |
 | `GET /api/health` | For uptime checks. Reports whether AI picks is configured. | None. |
 
 How they are protected (`src/server/guard.ts`, `src/server/net.ts`):
@@ -99,6 +106,17 @@ How they are protected (`src/server/guard.ts`, `src/server/net.ts`):
 - **Logs** are single-line JSON (`api_refused`, `stream_rejected`, `ai_plan`, `ai_failed`), and `observability` is enabled in `wrangler.jsonc`.
 
 Pages are served with `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security` and `nosniff`; static files get cache headers from `public/_headers`.
+
+## Keeping it fresh
+
+Two GitHub Actions workflows are included:
+
+- **CI** (`.github/workflows/ci.yml`) type-checks, tests and builds every push and pull request.
+- **Refresh catalogue and deploy** (`.github/workflows/refresh.yml`) rebuilds the station catalogue and deploys once a day, so dead stations drop out. It needs two repository secrets: `CLOUDFLARE_API_TOKEN` (a token made from Cloudflare's "Edit Cloudflare Workers" template) and `CLOUDFLARE_ACCOUNT_ID`. Until they are set the job fails with a message saying so.
+
+## Listening now
+
+The "listening now" rings use one Durable Object (`src/server/listeners.ts`) that keeps a random per-tab code and a station id in memory for a couple of minutes. It needs no setup: the binding and migration are in `wrangler.jsonc`. Every open tab checks in about once a minute, which counts against your Durable Objects request allowance; if that runs out, or on a host without Durable Objects, the feature shows nobody and nothing else is affected.
 
 ## Before going public
 

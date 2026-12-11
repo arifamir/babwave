@@ -30,6 +30,15 @@ export interface Weather {
   Icon: LucideIcon
   /** English description; pass through `t()` to display. */
   label: string
+  /** The place's clock relative to UTC, in seconds. */
+  utcOffset: number
+}
+
+/** "03:12": the time on the wall at a place `utcOffset` seconds from UTC. */
+export function localTime(utcOffset: number, now: number): string {
+  const there = new Date(now + utcOffset * 1000)
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${pad(there.getUTCHours())}:${pad(there.getUTCMinutes())}`
 }
 
 /** Current weather at a position, from Open-Meteo (free, no key). */
@@ -44,15 +53,16 @@ export function useWeather(at: { lat: number; lng: number } | null) {
     retry: false,
     queryFn: async (): Promise<Weather> => {
       const res = await fetch(
-        `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,weather_code`,
+        `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,weather_code&timezone=auto`,
       )
       if (!res.ok) throw new Error('weather unavailable')
       const data = (await res.json()) as {
+        utc_offset_seconds?: number
         current: { temperature_2m: number; weather_code: number }
       }
       const code = data.current.weather_code
       const [, Icon, label] = SKY.find(([max]) => code <= max) ?? SKY[2]
-      return { celsius: data.current.temperature_2m, Icon, label }
+      return { celsius: data.current.temperature_2m, Icon, label, utcOffset: data.utc_offset_seconds ?? 0 }
     },
   })
 }

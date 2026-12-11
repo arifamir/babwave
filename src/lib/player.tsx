@@ -41,6 +41,8 @@ interface PlayerApi {
   setSleepMinutes: (minutes: number | null) => void
   /** Opens Safari's AirPlay picker; null where AirPlay has no device to offer. */
   airplay: (() => void) | null
+  /** Enters or leaves full screen; does nothing unless TV is on. */
+  toggleFullscreen: () => void
 }
 
 const PlayerContext = createContext<PlayerApi | null>(null)
@@ -275,7 +277,7 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
   const toggleFullscreen = useCallback(() => {
     const frame = screenRef.current
     const video = mediaRef.current
-    if (!frame || !video) return
+    if (!frame || !video || !frame.classList.contains('tv-screen')) return
     if (document.fullscreenElement) return void document.exitFullscreen()
     if (typeof frame.requestFullscreen !== 'function') {
       // iPhone Safari can only make the video itself full screen.
@@ -319,6 +321,27 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       : null
   }, [item])
 
+  // Lock-screen and headphone buttons, where the browser offers them.
+  useEffect(() => {
+    if (!('mediaSession' in navigator)) return
+    const handlers: [MediaSessionAction, () => void][] = [
+      ['play', toggle],
+      ['pause', pause],
+      ['stop', pause],
+      ['nexttrack', next],
+      ['previoustrack', previous],
+    ]
+    for (const [action, handler] of handlers) {
+      try {
+        navigator.mediaSession.setActionHandler(action, handler)
+      } catch {
+        // This browser does not know the action.
+      }
+    }
+    navigator.mediaSession.playbackState =
+      status === 'playing' || status === 'loading' ? 'playing' : status === 'idle' ? 'none' : 'paused'
+  }, [toggle, pause, next, previous, status])
+
   const api = useMemo<PlayerApi>(
     () => ({
       item,
@@ -337,8 +360,9 @@ export function PlayerProvider({ children }: { children: React.ReactNode }) {
       sleepAt: sleep?.at ?? null,
       setSleepMinutes,
       airplay,
+      toggleFullscreen,
     }),
-    [item, status, volume, play, toggle, next, nextItem, previous, pause, stop, setVolume, locked, toggleLock, sleep, setSleepMinutes, airplay],
+    [item, status, volume, play, toggle, next, nextItem, previous, pause, stop, setVolume, locked, toggleLock, sleep, setSleepMinutes, airplay, toggleFullscreen],
   )
 
   const isTv = item?.kind === 'tv'

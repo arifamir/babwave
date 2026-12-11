@@ -13,6 +13,9 @@ import { VirtualRows } from './VirtualRows'
 interface AiPicksProps {
   mode: MediaKind
   catalog: MediaItem[]
+  /** The list being shown, or null for the picker. Owned by the page so other screens can open one. */
+  plan: PickPlan | null
+  onPlan: (plan: PickPlan | null) => void
   activeId: string | null
   playing: boolean
   isSaved: (id: string) => boolean
@@ -28,7 +31,7 @@ const LANGUAGES_SHOWN = 14
  * on the server the sentence is interpreted by a model; the mood buttons work
  * without one.
  */
-export function AiPicks({ mode, catalog, onPlay, ...row }: AiPicksProps) {
+export function AiPicks({ mode, catalog, plan, onPlan: setPlan, onPlay, ...row }: AiPicksProps) {
   const { t, lang } = useI18n()
   const [query, setQuery] = useState('')
   // A chosen language narrows whichever mood or genre is picked next.
@@ -36,7 +39,6 @@ export function AiPicks({ mode, catalog, onPlay, ...row }: AiPicksProps) {
   const [allLanguages, setAllLanguages] = useState(false)
   const languages = useMemo(() => languageCounts(catalog), [catalog])
   const chosen = languages.find((entry) => entry.name === language) ?? null
-  const [plan, setPlan] = useState<PickPlan | null>(null)
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<string | null>(null)
 

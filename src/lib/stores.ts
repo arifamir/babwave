@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react'
-import { createLocalList } from './local-store'
+import { createLocalFlag, createLocalList } from './local-store'
 import type { MediaItem } from './types'
 
 /** Stations the visitor chose to hide (e.g. broken ones), by id. */
@@ -82,3 +82,37 @@ export function useAlarms() {
 export const readAlarms = alarmStore.read
 export const markAlarmFired = (id: string, date: string) =>
   alarmStore.write(alarmStore.read().map((a) => (a.id === id ? { ...a, lastFired: date } : a)))
+
+/** What was listened to lately, newest first. */
+const historyStore = createLocalList<MediaItem>('babwave:history')
+const HISTORY_SIZE = 50
+
+/** Countries heard so far, as ISO codes: the visitor's "passport". */
+const passportStore = createLocalList<string>('babwave:passport')
+
+/** Call when something has actually started playing. */
+export function recordListen(item: MediaItem) {
+  const rest = historyStore.read().filter((entry) => entry.id !== item.id)
+  historyStore.write([item, ...rest].slice(0, HISTORY_SIZE))
+  if (item.cc && !passportStore.read().includes(item.cc)) {
+    passportStore.write([...passportStore.read(), item.cc])
+  }
+}
+
+export function useHistory() {
+  const history = historyStore.useList()
+  const clear = useCallback(() => historyStore.write([]), [])
+  return { history, clear }
+}
+
+export const usePassport = passportStore.useList
+
+/** Whether the globe shades its night side. */
+export const nightFlag = createLocalFlag('babwave:night', true)
+
+/** Best "Guess where" score so far, kept as a one-item list. */
+const bestScoreStore = createLocalList<number>('babwave:guess-best')
+export const useBestScore = () => bestScoreStore.useList()[0] ?? 0
+export const saveBestScore = (score: number) => {
+  if (score > (bestScoreStore.read()[0] ?? 0)) bestScoreStore.write([score])
+}

@@ -51,3 +51,30 @@ export function createLocalList<T>(key: string) {
 
   return { read, write, useList }
 }
+
+/** An on/off preference kept in localStorage. Server rendering sees `fallback`. */
+export function createLocalFlag(key: string, fallback: boolean) {
+  const listeners = new Set<() => void>()
+  const read = () => {
+    try {
+      const stored = localStorage.getItem(key)
+      return stored === null ? fallback : stored === '1'
+    } catch {
+      return fallback
+    }
+  }
+  const write = (value: boolean) => {
+    try {
+      localStorage.setItem(key, value ? '1' : '0')
+    } catch {
+      // Not persisted; it still applies until the page is closed.
+    }
+    listeners.forEach((notify) => notify())
+  }
+  const subscribe = (notify: () => void) => {
+    listeners.add(notify)
+    return () => listeners.delete(notify)
+  }
+  const useFlag = () => useSyncExternalStore(subscribe, read, () => fallback)
+  return { read, write, useFlag }
+}

@@ -511,6 +511,76 @@ button.readout:hover {
   background: var(--accent);
 }
 
+/* Someone else is listening here right now. */
+.live-pulse {
+  width: 0.875rem;
+  height: 0.875rem;
+  border-radius: 999px;
+  border: 2px solid #fff;
+  pointer-events: none;
+  animation: live-pulse 1.8s ease-out infinite;
+}
+@keyframes live-pulse {
+  from {
+    box-shadow: 0 0 0 0 rgba(255, 255, 255, 0.7);
+  }
+  to {
+    box-shadow: 0 0 0 1.1rem rgba(255, 255, 255, 0);
+  }
+}
+
+/* The one-station player other sites put in an iframe. */
+.embed {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  height: 100dvh;
+  min-height: 4.5rem;
+  padding: 0 1rem 0 0.75rem;
+  background: var(--ink);
+}
+
+/* Today's featured station, above the Popular list. */
+.daily {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0 0.375rem 0.5rem;
+  padding: 0.375rem 0.375rem 0.375rem 0.5rem;
+  border-radius: 0.875rem;
+  border: 1px solid color-mix(in srgb, var(--tuner) 35%, transparent);
+  background: color-mix(in srgb, var(--tuner) 8%, transparent);
+}
+.daily-main {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* A floating card under the top bar: a journey's progress, a game's round. */
+.overlay-card {
+  position: absolute;
+  z-index: 10;
+  top: 4.25rem;
+  right: 0.75rem;
+  left: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 0.75rem 0.75rem 1rem;
+}
+@media (min-width: 48rem) {
+  .overlay-card {
+    top: 5rem;
+    right: auto;
+    left: 50%;
+    width: 24rem;
+    transform: translateX(-50%);
+  }
+}
+
 /* Under the centre ring: the tuned station's place and weather. */
 .place-label {
   position: absolute;
@@ -663,6 +733,7 @@ button.readout:hover {
     height: 70%;
   }
   .icon-btn.is-recording,
+  .live-pulse,
   .place-label {
     animation: none;
   }

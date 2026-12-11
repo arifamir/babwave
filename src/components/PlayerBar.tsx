@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import {
   Cast,
+  Code2,
+  ListMusic,
   Circle,
   Download,
   EyeOff,
@@ -34,10 +36,12 @@ import { castItem, castSupported, stopCasting, useCasting } from '#/lib/cast'
 import { placeOf } from '#/lib/catalog'
 import { useFavorites } from '#/lib/favorites'
 import { useI18n } from '#/lib/i18n'
+import { useNowPlaying } from '#/lib/nowplaying'
 import { usePlayer } from '#/lib/player'
 import { canRecord, useRecorder } from '#/lib/recorder'
 import type { MediaItem } from '#/lib/types'
 import { cn } from '#/lib/utils'
+import { localTime, useWeather } from '#/lib/weather'
 import { CastButton } from './CastButton'
 import { LevelBars, MediaIcon } from './MediaRow'
 import { TimersPopover } from './TimersPopover'
@@ -66,9 +70,16 @@ function useNow(active: boolean, everyMs: number): number {
 interface PlayerBarProps {
   onPostcard: (item: MediaItem) => void
   onHide: (item: MediaItem) => void
+  /** Opens a list of stations like this one. */
+  onSimilar: (item: MediaItem) => void
+  /** Hide what is playing: the guessing game is on. */
+  masked?: boolean
 }
 
-export function PlayerBar({ onPostcard, onHide }: PlayerBarProps) {
+/** Stations from the directory have a UUID for an id; only those can be embedded. */
+const EMBEDDABLE = /^[0-9a-f]{8}-[0-9a-f]{4}-/i
+
+export function PlayerBar({ onPostcard, onHide, onSimilar, masked }: PlayerBarProps) {
   const { t, lang } = useI18n()
   const player = usePlayer()
   const { item, status, volume, toggle, next, previous, hasNext, setVolume, locked, toggleLock } =
@@ -80,6 +91,10 @@ export function PlayerBar({ onPostcard, onHide }: PlayerBarProps) {
 
   const isRecording = recording.phase === 'recording'
   const now = useNow(isRecording || player.sleepAt !== null, 1000)
+  const song = useNowPlaying(masked ? null : item, status === 'playing')
+  // The weather lookup also knows the place's time zone.
+  const utcOffset = useWeather(item && !item.nowhere && !masked ? item : null).data?.utcOffset
+  const minute = useNow(utcOffset !== undefined, 20_000)
 
   // A recording belongs to one station: changing station ends it.
   const recordingItemId = isRecording ? recording.itemId : null
@@ -147,7 +162,41 @@ export function PlayerBar({ onPostcard, onHide }: PlayerBarProps) {
   }
 
   const active = status === 'playing' || status === 'loading'
+
+  if (masked) {
+    return (
+      <div className="player-bar" role="region" aria-label={t('Now playing')}>
+        <button type="button" className="play-btn" onClick={toggle} aria-label={active ? t('Stop') : t('Play')}>
+          {status === 'loading' ? (
+            <Loader2 className="size-5 animate-spin" />
+          ) : active ? (
+            <Pause className="size-5" fill="currentColor" />
+          ) : (
+            <Play className="size-5 translate-x-px" fill="currentColor" />
+          )}
+        </button>
+        <div className="min-w-24 flex-1">
+          <p className="flex items-center gap-2 text-sm font-semibold">
+            <span className="truncate">{t('Mystery station')}</span>
+            {active && <LevelBars moving={status === 'playing'} />}
+          </p>
+          <p className="truncate text-xs text-muted-foreground" aria-live="polite">
+            {status === 'loading' ? t('Tuning in…') : t('Where in the world is this?')}
+          </p>
+        </div>
+      </div>
+    )
+  }
+
   const saved = isSaved(item.id)
+  const where = [
+    placeOf(item, lang),
+    utcOffset !== undefined ? localTime(utcOffset, minute) : '',
+    // The song title takes the room the caveat would have used.
+    item.approx && !song ? t('approximate location') : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
   const line =
     flash ??
     (casting
@@ -158,9 +207,9 @@ export function PlayerBar({ onPostcard, onHide }: PlayerBarProps) {
           ? t('Not answering right now')
           : status === 'loading'
             ? t('Tuning in…')
-            : [placeOf(item, lang), item.approx ? t('approximate location') : '']
-                .filter(Boolean)
-                .join(' · '))
+            : song
+              ? `♪ ${song} · ${where}`
+              : where)
 
   const cast = () => {
     if (casting) return stopCasting()
@@ -169,6 +218,15 @@ export function PlayerBar({ onPostcard, onHide }: PlayerBarProps) {
       .catch((error: unknown) => {
         if (error !== 'cancel') setFlash(t('Could not connect to a Cast device'))
       })
+  }
+
+  const copyEmbed = () => {
+    const src = `${window.location.origin}/embed/${item.id}`
+    const code = `<iframe src="${src}" title="${item.name.replace(/"/g, '&quot;')} on Babwave" width="360" height="96" style="border:0;border-radius:16px" allow="autoplay"></iframe>`
+    void navigator.clipboard
+      .writeText(code)
+      .then(() => setFlash(t('Embed code copied')))
+      .catch(() => setFlash(t('Could not copy')))
   }
 
   const copyLink = () => {
@@ -291,6 +349,16 @@ export function PlayerBar({ onPostcard, onHide }: PlayerBarProps) {
             {castSupported() && item.kind === 'radio' && (
               <DropdownMenuItem onSelect={cast} className="sm:hidden">
                 <Cast className="size-4" /> {casting ? t('Stop casting') : t('Play on a TV or speaker')}
+              </DropdownMenuItem>
+            )}
+            {item.kind === 'radio' && (item.tags.length > 0 || item.cc) && (
+              <DropdownMenuItem onSelect={() => onSimilar(item)}>
+                <ListMusic className="size-4" /> {t('More like this')}
+              </DropdownMenuItem>
+            )}
+            {item.kind === 'radio' && EMBEDDABLE.test(item.id) && (
+              <DropdownMenuItem onSelect={copyEmbed}>
+                <Code2 className="size-4" /> {t('Copy embed code')}
               </DropdownMenuItem>
             )}
             <DropdownMenuItem onSelect={copyLink}>

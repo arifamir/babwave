@@ -7,9 +7,12 @@ import { cn } from '#/lib/utils'
 export type PanelTab =
   | 'here'
   | 'popular'
+  | 'live'
   | 'countries'
   | 'all'
   | 'saved'
+  | 'recent'
+  | 'passport'
   | 'mine'
   | 'playlists'
   | 'shared'
@@ -20,9 +23,12 @@ export type PanelSection = 'explore' | 'library' | 'ai'
 export const SECTION_OF: Record<PanelTab, PanelSection> = {
   here: 'explore',
   popular: 'explore',
+  live: 'explore',
   countries: 'explore',
   all: 'explore',
   saved: 'library',
+  recent: 'library',
+  passport: 'library',
   mine: 'library',
   playlists: 'library',
   shared: 'library',

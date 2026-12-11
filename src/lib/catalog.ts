@@ -40,7 +40,7 @@ export function flagOf(cc: string): string {
   return String.fromCodePoint(...[...cc].map((letter) => 0x1f1a5 + letter.charCodeAt(0)))
 }
 
-function stationToItem(row: StationRow): MediaItem {
+export function stationToItem(row: StationRow): MediaItem {
   const [id, name, url, cc, state, tagList, icon, lat, lng, codec, bitrate, hls, approx, langs] = row
   const country = countryName(cc)
   const place = state ? `${state}, ${country}` : country

@@ -6,10 +6,14 @@ import {
   Eye,
   Languages,
   List,
+  MapPinned,
   Menu,
   MoonStar,
   Radio,
+  Route as RouteIcon,
   Shuffle,
+  SunMoon,
+  Sunrise,
   Tv,
 } from 'lucide-react'
 import {
@@ -39,6 +43,11 @@ interface TopBarProps {
   onRain: () => void
   onAmbient: () => void
   onCar: () => void
+  night: boolean
+  onNight: () => void
+  onSunrise: () => void
+  onJourney: () => void
+  onGuess: () => void
   sheetOpen: boolean
   onSheet: () => void
   hiddenCount: number
@@ -133,8 +142,24 @@ export function TopBar(props: TopBarProps) {
               <DropdownMenuItem onSelect={props.onCar}>
                 <Car className="size-4" /> {t('Car')}
               </DropdownMenuItem>
-              <DropdownMenuSeparator />
             </div>
+            <DropdownMenuItem onSelect={props.onNight}>
+              <SunMoon className="size-4" /> {t('Day and night')}
+              {props.night && <Check className="ml-auto size-4" />}
+            </DropdownMenuItem>
+
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel className="readout">{t('Things to try')}</DropdownMenuLabel>
+            <DropdownMenuItem onSelect={props.onSunrise} disabled={!props.canSurprise}>
+              <Sunrise className="size-4" /> {t('Sunrise radio')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={props.onJourney} disabled={!props.canSurprise}>
+              <RouteIcon className="size-4" /> {t('Radio journey')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={props.onGuess} disabled={!props.canSurprise}>
+              <MapPinned className="size-4" /> {t('Guess where')}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
 
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>

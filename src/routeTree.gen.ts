@@ -17,8 +17,12 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as TermsRouteImport } from './routes/terms'
 import { Route as ApiAiRouteImport } from './routes/api/ai'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
+import { Route as ApiListeningRouteImport } from './routes/api/listening'
+import { Route as ApiNowplayingRouteImport } from './routes/api/nowplaying'
 import { Route as ApiPlaylistRouteImport } from './routes/api/playlist'
+import { Route as ApiStationRouteImport } from './routes/api/station'
 import { Route as ApiStreamRouteImport } from './routes/api/stream'
+import { Route as EmbedIdRouteImport } from './routes/embed/$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -60,14 +64,34 @@ const ApiHealthRoute = ApiHealthRouteImport.update({
   path: '/api/health',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiListeningRoute = ApiListeningRouteImport.update({
+  id: '/api/listening',
+  path: '/api/listening',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiNowplayingRoute = ApiNowplayingRouteImport.update({
+  id: '/api/nowplaying',
+  path: '/api/nowplaying',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPlaylistRoute = ApiPlaylistRouteImport.update({
   id: '/api/playlist',
   path: '/api/playlist',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiStationRoute = ApiStationRouteImport.update({
+  id: '/api/station',
+  path: '/api/station',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiStreamRoute = ApiStreamRouteImport.update({
   id: '/api/stream',
   path: '/api/stream',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EmbedIdRoute = EmbedIdRouteImport.update({
+  id: '/embed/$id',
+  path: '/embed/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
 
@@ -80,8 +104,12 @@ export interface FileRoutesByFullPath {
   '/terms': typeof TermsRoute
   '/api/ai': typeof ApiAiRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/listening': typeof ApiListeningRoute
+  '/api/nowplaying': typeof ApiNowplayingRoute
   '/api/playlist': typeof ApiPlaylistRoute
+  '/api/station': typeof ApiStationRoute
   '/api/stream': typeof ApiStreamRoute
+  '/embed/$id': typeof EmbedIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -92,8 +120,12 @@ export interface FileRoutesByTo {
   '/terms': typeof TermsRoute
   '/api/ai': typeof ApiAiRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/listening': typeof ApiListeningRoute
+  '/api/nowplaying': typeof ApiNowplayingRoute
   '/api/playlist': typeof ApiPlaylistRoute
+  '/api/station': typeof ApiStationRoute
   '/api/stream': typeof ApiStreamRoute
+  '/embed/$id': typeof EmbedIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -105,8 +137,12 @@ export interface FileRoutesById {
   '/terms': typeof TermsRoute
   '/api/ai': typeof ApiAiRoute
   '/api/health': typeof ApiHealthRoute
+  '/api/listening': typeof ApiListeningRoute
+  '/api/nowplaying': typeof ApiNowplayingRoute
   '/api/playlist': typeof ApiPlaylistRoute
+  '/api/station': typeof ApiStationRoute
   '/api/stream': typeof ApiStreamRoute
+  '/embed/$id': typeof EmbedIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -119,8 +155,12 @@ export interface FileRouteTypes {
     | '/terms'
     | '/api/ai'
     | '/api/health'
+    | '/api/listening'
+    | '/api/nowplaying'
     | '/api/playlist'
+    | '/api/station'
     | '/api/stream'
+    | '/embed/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -131,8 +171,12 @@ export interface FileRouteTypes {
     | '/terms'
     | '/api/ai'
     | '/api/health'
+    | '/api/listening'
+    | '/api/nowplaying'
     | '/api/playlist'
+    | '/api/station'
     | '/api/stream'
+    | '/embed/$id'
   id:
     | '__root__'
     | '/'
@@ -143,8 +187,12 @@ export interface FileRouteTypes {
     | '/terms'
     | '/api/ai'
     | '/api/health'
+    | '/api/listening'
+    | '/api/nowplaying'
     | '/api/playlist'
+    | '/api/station'
     | '/api/stream'
+    | '/embed/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -156,8 +204,12 @@ export interface RootRouteChildren {
   TermsRoute: typeof TermsRoute
   ApiAiRoute: typeof ApiAiRoute
   ApiHealthRoute: typeof ApiHealthRoute
+  ApiListeningRoute: typeof ApiListeningRoute
+  ApiNowplayingRoute: typeof ApiNowplayingRoute
   ApiPlaylistRoute: typeof ApiPlaylistRoute
+  ApiStationRoute: typeof ApiStationRoute
   ApiStreamRoute: typeof ApiStreamRoute
+  EmbedIdRoute: typeof EmbedIdRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -218,6 +270,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiHealthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/listening': {
+      id: '/api/listening'
+      path: '/api/listening'
+      fullPath: '/api/listening'
+      preLoaderRoute: typeof ApiListeningRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/nowplaying': {
+      id: '/api/nowplaying'
+      path: '/api/nowplaying'
+      fullPath: '/api/nowplaying'
+      preLoaderRoute: typeof ApiNowplayingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/playlist': {
       id: '/api/playlist'
       path: '/api/playlist'
@@ -225,11 +291,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPlaylistRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/station': {
+      id: '/api/station'
+      path: '/api/station'
+      fullPath: '/api/station'
+      preLoaderRoute: typeof ApiStationRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/stream': {
       id: '/api/stream'
       path: '/api/stream'
       fullPath: '/api/stream'
       preLoaderRoute: typeof ApiStreamRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/embed/$id': {
+      id: '/embed/$id'
+      path: '/embed/$id'
+      fullPath: '/embed/$id'
+      preLoaderRoute: typeof EmbedIdRouteImport
       parentRoute: typeof rootRouteImport
     }
   }
@@ -244,8 +324,12 @@ const rootRouteChildren: RootRouteChildren = {
   TermsRoute: TermsRoute,
   ApiAiRoute: ApiAiRoute,
   ApiHealthRoute: ApiHealthRoute,
+  ApiListeningRoute: ApiListeningRoute,
+  ApiNowplayingRoute: ApiNowplayingRoute,
   ApiPlaylistRoute: ApiPlaylistRoute,
+  ApiStationRoute: ApiStationRoute,
   ApiStreamRoute: ApiStreamRoute,
+  EmbedIdRoute: EmbedIdRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

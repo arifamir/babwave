@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Map as GlMap, setWorkerUrl } from 'maplibre-gl'
-import type { GeoJSONSource, StyleSpecification } from 'maplibre-gl'
+import { Map as GlMap, Marker, setWorkerUrl } from 'maplibre-gl'
+import type { GeoJSONSource, ImageSource, StyleSpecification } from 'maplibre-gl'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import 'maplibre-gl/dist/maplibre-gl.css'
+import { route } from '#/lib/geo'
+import { nightPixels, sunPosition } from '#/lib/sun'
 import type { MediaKind } from '#/lib/types'
 
 export interface GlobePoint {
@@ -38,6 +40,17 @@ interface GlobeProps {
   rainTiles: string | null
   /** While true the globe turns slowly by itself. */
   drift: boolean
+  /** Shade the half of the world where it is night right now. */
+  night: boolean
+  /**
+   * When set, a click anywhere reports that position here instead of picking
+   * stations, and spinning the globe tunes nothing. Used by the guessing game.
+   */
+  onGuess: ((at: LngLat) => void) | null
+  /** Stations other people are listening to right now; each gets a pulsing ring. */
+  live: LngLat[]
+  /** Places to mark and join with a line: a guess and its answer, or a journey's stops. */
+  trail: LngLat[] | null
   /** Receives functions the page can call on the globe. */
   apiRef: React.RefObject<GlobeApi | null>
 }
@@ -45,6 +58,8 @@ interface GlobeProps {
 export interface GlobeApi {
   /** A JPEG data URL of what the globe currently shows, or null if unavailable. */
   snapshot: () => Promise<string | null>
+  /** Pulls back to show the whole globe, turned to face `lng`. */
+  overview: (lng: number) => void
 }
 
 // MapLibre 6 ships its worker as a separate module; point it at the bundled copy.
@@ -77,6 +92,7 @@ const STYLE: StyleSpecification = {
     },
     points: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
     active: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
+    trail: { type: 'geojson', data: { type: 'FeatureCollection', features: [] } },
   },
   layers: [
     {
@@ -120,6 +136,26 @@ const STYLE: StyleSpecification = {
       },
     },
     {
+      id: 'trail-line',
+      type: 'line',
+      source: 'trail',
+      filter: ['==', ['geometry-type'], 'LineString'],
+      layout: { 'line-cap': 'round' },
+      paint: { 'line-color': '#ffffff', 'line-width': 2, 'line-dasharray': [1, 2.5], 'line-opacity': 0.85 },
+    },
+    {
+      id: 'trail-stops',
+      type: 'circle',
+      source: 'trail',
+      filter: ['==', ['geometry-type'], 'Point'],
+      paint: {
+        'circle-radius': 6,
+        'circle-color': ['case', ['get', 'last'], '#ffb347', '#ffffff'],
+        'circle-stroke-color': '#06080d',
+        'circle-stroke-width': 2,
+      },
+    },
+    {
       id: 'active',
       type: 'circle',
       source: 'active',
@@ -143,6 +179,10 @@ export default function Globe({
   onVisitorMove,
   rainTiles,
   drift,
+  night,
+  onGuess,
+  live,
+  trail,
   apiRef,
 }: GlobeProps) {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -154,6 +194,8 @@ export default function Globe({
   onSettleRef.current = onSettle
   const onVisitorMoveRef = useRef(onVisitorMove)
   onVisitorMoveRef.current = onVisitorMove
+  const onGuessRef = useRef(onGuess)
+  onGuessRef.current = onGuess
   const spinRef = useRef<() => void>(() => {})
   const [ready, setReady] = useState(false)
 
@@ -207,6 +249,15 @@ export default function Globe({
           })
           map.triggerRepaint()
         }),
+      overview: (lng) => {
+        spinningRef.current = false
+        map.flyTo({
+          center: [lng, 20],
+          zoom: window.innerWidth < 768 ? 0.9 : 1.7,
+          duration: 1600,
+          essential: false,
+        })
+      },
     }
     map.on('moveend', spin)
     container.addEventListener('pointerdown', stopSpin)
@@ -244,6 +295,7 @@ export default function Globe({
     }
 
     map.on('click', (event) => {
+      if (onGuessRef.current) return onGuessRef.current({ lat: event.lngLat.lat, lng: event.lngLat.lng })
       const ids = idsNear(event.point.x, event.point.y, PICK_RADIUS_PX)
       if (ids.length) onPickRef.current(ids)
     })
@@ -265,6 +317,7 @@ export default function Globe({
       if (!movedByVisitor) return
       settleTimer = setTimeout(() => {
         movedByVisitor = false
+        if (onGuessRef.current) return
         const { width, height } = map.getCanvas().getBoundingClientRect()
         onSettleRef.current(idsNear(width / 2, height / 2, SETTLE_RADIUS_PX))
       }, SETTLE_DELAY_MS)
@@ -348,6 +401,86 @@ export default function Globe({
       'points-glow',
     )
   }, [ready, rainTiles])
+
+  // Day and night: a picture of the night side laid over the imagery, redrawn
+  // every minute as the earth turns.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map || !night) return
+    const SIZE = 256
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = SIZE
+    const context = canvas.getContext('2d')
+    if (!context) return
+    const draw = () => {
+      const image = context.createImageData(SIZE, SIZE)
+      image.data.set(nightPixels(sunPosition(new Date()), SIZE))
+      context.putImageData(image, 0, 0)
+      return canvas.toDataURL('image/png')
+    }
+    map.addSource('night', {
+      type: 'image',
+      url: draw(),
+      coordinates: [
+        [-180, 85.0511],
+        [180, 85.0511],
+        [180, -85.0511],
+        [-180, -85.0511],
+      ],
+    })
+    map.addLayer(
+      { id: 'night', type: 'raster', source: 'night', paint: { 'raster-fade-duration': 0 } },
+      'labels',
+    )
+    const timer = setInterval(() => {
+      map.getSource<ImageSource>('night')?.updateImage({ url: draw() })
+    }, 60_000)
+    return () => {
+      clearInterval(timer)
+      // The map may already be gone when the page is being torn down.
+      if (mapRef.current !== map) return
+      if (map.getLayer('night')) map.removeLayer('night')
+      if (map.getSource('night')) map.removeSource('night')
+    }
+  }, [ready, night])
+
+  // A handful of animated rings is cheap as HTML; animating a map layer would
+  // redraw all 66,000 lights on every frame.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map || !live.length) return
+    const markers = live.slice(0, 40).map((at) => {
+      const element = document.createElement('div')
+      element.className = 'live-pulse'
+      return new Marker({ element, opacityWhenCovered: '0' }).setLngLat([at.lng, at.lat]).addTo(map)
+    })
+    return () => markers.forEach((marker) => marker.remove())
+  }, [ready, live])
+
+  useEffect(() => {
+    if (!ready) return
+    const stops = trail ?? []
+    // Draw each leg along the shortest route, as an aircraft would fly it.
+    const line = stops.flatMap((stop, i) =>
+      i === 0 ? [] : route(stops[i - 1], stop, 32).map((p) => [p.lng, p.lat]),
+    )
+    // Keep longitudes continuous so a leg across the date line is not drawn the long way round.
+    for (let i = 1; i < line.length; i++) {
+      while (line[i][0] - line[i - 1][0] > 180) line[i][0] -= 360
+      while (line[i][0] - line[i - 1][0] < -180) line[i][0] += 360
+    }
+    mapRef.current?.getSource<GeoJSONSource>('trail')?.setData({
+      type: 'FeatureCollection',
+      features: [
+        ...(line.length ? [{ type: 'Feature' as const, geometry: { type: 'LineString' as const, coordinates: line }, properties: {} }] : []),
+        ...stops.map((stop, i) => ({
+          type: 'Feature' as const,
+          geometry: { type: 'Point' as const, coordinates: [stop.lng, stop.lat] },
+          properties: { last: i === stops.length - 1 },
+        })),
+      ],
+    })
+  }, [ready, trail])
 
   useEffect(() => {
     if (!ready || !drift) return
