@@ -59,7 +59,7 @@ export function TopBar(props: TopBarProps) {
   const { mode } = props
 
   return (
-    <header className="pointer-events-none absolute inset-x-3 top-3 z-10 flex items-center gap-2 md:inset-x-4 md:top-4">
+    <header className="pointer-events-none absolute top-[calc(0.75rem+var(--safe-top))] right-[calc(0.75rem+var(--safe-right))] left-[calc(0.75rem+var(--safe-left))] z-10 flex items-center gap-2 md:top-[calc(1rem+var(--safe-top))] md:right-[calc(1rem+var(--safe-right))] md:left-[calc(1rem+var(--safe-left))]">
       <h1 className="wordmark pointer-events-auto">
         bab<span>wave</span>
       </h1>

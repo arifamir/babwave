@@ -602,7 +602,7 @@ function Home() {
   const ringItem = mode === 'radio' && located?.id === ringId ? located : null
 
   return (
-    <main className="space relative h-dvh overflow-hidden">
+    <main className="space fixed inset-0 overflow-hidden">
       <ClientOnly fallback={null}>
         <Suspense fallback={null}>
           <Globe
@@ -670,7 +670,7 @@ function Home() {
 
           <StationPanel
             className={cn(
-              'absolute inset-x-3 bottom-24 z-10 h-[52dvh] md:inset-x-auto md:top-20 md:bottom-28 md:left-4 md:h-auto md:w-[23rem]',
+              'absolute right-[calc(0.75rem+var(--safe-right))] bottom-[calc(6rem+var(--safe-bottom))] left-[calc(0.75rem+var(--safe-left))] z-10 h-[52dvh] md:right-auto md:top-[calc(5rem+var(--safe-top))] md:bottom-[calc(7rem+var(--safe-bottom))] md:left-[calc(1rem+var(--safe-left))] md:h-auto md:w-[23rem]',
               game ? 'hidden' : sheetOpen ? 'flex' : 'hidden md:flex',
             )}
             mode={mode}
@@ -685,7 +685,7 @@ function Home() {
             {body}
           </StationPanel>
 
-          <div className="absolute inset-x-3 bottom-3 z-10 md:inset-x-0 md:bottom-5 md:mx-auto md:w-[min(50rem,calc(100%-2rem))]">
+          <div className="absolute right-[calc(0.75rem+var(--safe-right))] bottom-[calc(0.75rem+var(--safe-bottom))] left-[calc(0.75rem+var(--safe-left))] z-10 md:inset-x-0 md:bottom-[calc(1.25rem+var(--safe-bottom))] md:mx-auto md:w-[min(50rem,calc(100%-2rem))]">
             <PlayerBar
               onPostcard={setPostcard}
               onHide={hideStation}
